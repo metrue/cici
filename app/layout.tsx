@@ -15,7 +15,8 @@ import { isAuthorizedToWrite } from '@/lib/runtime/authz'
 import { getIconUrls } from '@/lib/githubApi'
 import { getServerSession } from 'next-auth/next'
 import { gowun_wodum } from '@/components/ui/font'
-import { getSiteConfig } from '@/lib/siteConfig'
+import { getDynamicBaseUrl, getSiteConfig } from '@/lib/siteConfig'
+import { FEED_ALTERNATES } from '@/lib/feed'
 import Analytics from '@/components/Analytics'
 import Footer from '@/components/Footer'
 
@@ -29,13 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await getCachedSiteConfig(session?.accessToken)
 
   const title = siteConfig.title
-  const description = siteConfig.description
 
   const { iconPath, appleTouchIconPath } = await getIconPaths(session?.accessToken)
 
   return {
-    title,
-    description,
+    metadataBase: new URL(await getDynamicBaseUrl()),
+    title: { default: title, template: `%s | ${title}` },
+    description: siteConfig.description,
+    alternates: { types: FEED_ALTERNATES },
     keywords: siteConfig.keywords,
     authors: [{ name: siteConfig.author.name }],
     creator: siteConfig.author.name,
@@ -44,18 +46,13 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: { apple: appleTouchIconPath },
     appleWebApp: { capable: true, statusBarStyle: 'default' },
     openGraph: {
-      title,
-      description,
       images: [{ url: iconPath, width: 512, height: 512, alt: 'App Logo' }],
       type: 'website',
-      siteName: siteConfig.title,
+      siteName: title,
       locale: 'en_US',
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
-      images: [iconPath],
       creator: `@${siteConfig.social.twitter}`,
       site: `@${siteConfig.social.twitter}`,
     },

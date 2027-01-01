@@ -5,7 +5,8 @@ import {
   removeFrontmatter,
   decodeBlogContent,
   normalizeBlogContent,
-  parseContentSegments
+  parseContentSegments,
+  excerpt
 } from '../../lib/markdown'
 
 describe('markdown parsing utilities', () => {
@@ -285,5 +286,28 @@ This is the content.`
         { type: 'gallery', images: [{ src: '/api/asset/images/x.png', alt: 'alt' }] },
       ])
     })
+  })
+})
+describe('excerpt', () => {
+  it('reduces a stored post to plain text', () => {
+    const raw = `---
+title: Test
+---
+
+# Heading
+
+Some **bold** text with a [link](https://example.com) and ![pic](https://example.com/a.png).
+
+\`\`\`js
+const hidden = true
+\`\`\`
+
+- a list item`
+
+    expect(excerpt(raw, 200)).toBe('Heading Some bold text with a link and . a list item')
+  })
+
+  it('truncates to the limit with an ellipsis', () => {
+    expect(excerpt('word '.repeat(50), 20)).toBe('word word word word…')
   })
 })

@@ -3,6 +3,12 @@ import { getProvider } from '@/lib/runtime/provider'
 import { isAuthorizedToWrite } from '@/lib/runtime/authz'
 import { getServerSession } from 'next-auth/next'
 import { authOptions } from '@/lib/auth'
+import { getTranslations } from 'next-intl/server'
+import type { Metadata } from 'next'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations('HomePage'))('blog') }
+}
 
 // Listings enumerate the repo live and cache the result in the Next Data Cache
 // (see lib/publicClient.ts + lib/cacheTags.ts). No page-level revalidate hack is

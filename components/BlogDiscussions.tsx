@@ -1,6 +1,6 @@
 import { DiscussionServer, type ExternalDiscussion } from 'discussing'
 import { headers } from 'next/headers'
-import Image from 'next/image'
+import Image from '@/components/FallbackImage'
 
 interface BlogDiscussionsProps {
   discussions?: ExternalDiscussion[]

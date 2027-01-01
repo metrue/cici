@@ -1,7 +1,7 @@
 import { FaGithub, FaLinkedin, FaPodcast, FaTwitter } from 'react-icons/fa'
 
 import { CardContent } from '@/components/ui/card'
-import Image from 'next/image'
+import Image from '@/components/FallbackImage'
 import Link from 'next/link'
 
 const Avatar = ({ src, alt, href }: { src: string; alt: string; href: string }) => (

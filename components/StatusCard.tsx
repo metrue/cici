@@ -1,7 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { FaGithub, FaLinkedin, FaPodcast, FaTwitter } from 'react-icons/fa'
 
-import Image from 'next/image'
+import Image from '@/components/FallbackImage'
 import Link from 'next/link'
 import { Memo } from '@/lib/types'
 import { formatMemoDate, processMemoForPreview } from '@/lib/utils'

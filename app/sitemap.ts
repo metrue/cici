@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getProvider } from '@/lib/runtime/provider'
 import { getDynamicBaseUrl } from '@/lib/siteConfig'
+import { postUrl } from '@/lib/feed'
 
 export const revalidate = 3600 // Revalidate every hour
 
@@ -27,18 +28,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/editor`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/login`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.3,
-    },
   ]
 
   try {
@@ -47,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const blogPosts = await client.getBlogPosts()
     
     const blogPostPages: MetadataRoute.Sitemap = blogPosts.map((post) => ({
-      url: `${baseUrl}/blog/${encodeURIComponent(post.id)}`,
+      url: postUrl(baseUrl, post.id),
       lastModified: new Date(post.date),
       changeFrequency: 'weekly' as const,
       priority: 0.7,
