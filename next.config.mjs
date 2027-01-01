@@ -64,10 +64,14 @@ const nextConfig = {
       './node_modules/libheif-js/**',
     ],
   },
-  // Route the ISR/fetch cache to os.tmpdir() — the standalone server runs from a
+  // Route the fetch cache to os.tmpdir() — the standalone server runs from a
   // read-only FS on Vercel (/var/task), so the default .next/cache mkdir fails.
   cacheHandler: new URL('./cache-handler.cjs', import.meta.url).pathname,
   cacheMaxMemorySize: 0,
+  // Pages are cached for 60 seconds (their `revalidate`). For a week after
+  // that a CDN may still answer with its copy while it fetches a new one, so a
+  // quiet site stays fast; Next's default is a year.
+  expireTime: 60 * 60 * 24 * 7,
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
@@ -95,11 +99,6 @@ const nextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
-      // NOTE: BFCache / TTFB (issue #132) is NOT fixed here. Post pages render
-      // dynamically — `app/layout.tsx` reads the session and `i18n/request.ts`
-      // reads Accept-Language via `headers()` — so Next emits `no-store` and
-      // overrides any Cache-Control set here. The real fix is making the route
-      // non-dynamic (client-side session + non-header locale); tracked separately.
     ]
   },
   async rewrites() {

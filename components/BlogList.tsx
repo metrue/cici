@@ -4,11 +4,28 @@ import { BlogCard } from './BlogCard'
 import { BlogPostSummary } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useCanEdit } from './EditContext'
+import { graphql } from '@/lib/graphql'
+import { newestFirst } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 
-export default function BlogList({ posts }: { posts: BlogPostSummary[] }) {
+export default function BlogList({ posts: published }: { posts: BlogPostSummary[] }) {
   const router = useRouter()
   const t = useTranslations('HomePage')
+  const canEdit = useCanEdit()
+  const [current, setCurrent] = useState<BlogPostSummary[]>()
+
+  // The page is the same for every visitor and can be a minute old. Whoever
+  // can edit gets the list as it is now, drafts included.
+  useEffect(() => {
+    if (!canEdit) return
+    graphql('{ blogPosts { id title date imageUrl status } }', {})
+      .then((data) => setCurrent(data.blogPosts.sort(newestFirst)))
+      .catch((error) => console.error('Error loading the current posts:', error))
+  }, [canEdit])
+
+  const posts = current ?? published
 
   if (posts.length === 0) {
     return (

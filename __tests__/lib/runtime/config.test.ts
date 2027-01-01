@@ -6,7 +6,7 @@ import path from 'path'
 describe('resolveRuntimeConfig precedence', () => {
   const saved = { ...process.env }
 
-  const ENV_KEYS = ['CICI_DIR', 'CICI_REPO', 'CICI_TOKEN', 'GITHUB_USERNAME', 'GITHUB_ID', 'NODE_ENV']
+  const ENV_KEYS = ['CICI_DIR', 'CICI_REPO', 'CICI_TOKEN', 'GITHUB_USERNAME', 'GITHUB_ID', 'NODE_ENV', 'NEXT_PHASE']
 
   async function resolve(env: Record<string, string | undefined>, token?: string) {
     jest.resetModules()
@@ -44,6 +44,11 @@ describe('resolveRuntimeConfig precedence', () => {
   it('CICI_REPO without name defaults repo to cici; session token used when no CICI_TOKEN', async () => {
     const cfg = await resolve({ CICI_REPO: 'someone' }, 'session-tok')
     expect(cfg).toEqual({ kind: 'github', owner: 'someone', repo: 'cici', token: 'session-tok' })
+  })
+
+  it('next build with no target → local cwd/sample-content', async () => {
+    const cfg = await resolve({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' })
+    expect(cfg).toEqual({ kind: 'local', dir: path.join(process.cwd(), 'sample-content') })
   })
 
   it('development with no target → local cwd/sample-content', async () => {

@@ -1,28 +1,16 @@
 import { getRequestConfig } from 'next-intl/server';
-import { headers } from 'next/headers';
+import { getProvider } from '@/lib/runtime/provider';
 
+const supportedLocales = ['en', 'zh', 'zh-TW', 'zh-HK', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'ru', 'ar', 'hi', 'it', 'nl', 'tr', 'pl', 'vi', 'th', 'id'];
+
+// One language per site, from cici.json: a page that depends on each visitor's
+// Accept-Language cannot be cached.
 export default getRequestConfig(async () => {
-  // Get browser's Accept-Language header
-  const acceptLanguage = (await headers()).get('Accept-Language');
-  let browserLocale = acceptLanguage ? acceptLanguage.split(',')[0] : 'en';
-
-  // Special handling for Chinese locales
-  if (browserLocale.startsWith('zh')) {
-    if (browserLocale === 'zh-TW' || browserLocale === 'zh-HK') {
-      browserLocale = browserLocale;  // Keep zh-TW or zh-HK as is
-    } else {
-      browserLocale = 'zh';  // Default to zh for other Chinese variants
-    }
-  } else {
-    browserLocale = browserLocale.split('-')[0];
-  }
-
-  // Use browser locale if supported, otherwise fallback to 'en'
-  const supportedLocales = ['en', 'zh', 'zh-TW', 'zh-HK', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'ru', 'ar', 'hi', 'it', 'nl', 'tr', 'pl', 'vi', 'th', 'id'];
-  const selectedLocale = supportedLocales.includes(browserLocale) ? browserLocale : 'en';
+  const configured = (await getProvider().getSiteConfig())?.locale;
+  const locale = configured && supportedLocales.includes(configured) ? configured : 'en';
 
   return {
-    locale: selectedLocale,
-    messages: (await import(`./messages/${selectedLocale}.json`)).default
+    locale,
+    messages: (await import(`./messages/${locale}.json`)).default
   };
 });

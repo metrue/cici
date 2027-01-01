@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next"
 import { NextAuthOptions } from "next-auth"
 import GithubProvider from "next-auth/providers/github"
 import { Session } from "next-auth"
+import { isAuthorizedToWrite } from "./runtime/authz"
 
 declare module "next-auth" {
   interface Session {
@@ -63,6 +64,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.username = token.username as string
       }
+      session.canEdit = await isAuthorizedToWrite(session)
       return session
     }
   },

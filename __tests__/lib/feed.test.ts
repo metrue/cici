@@ -1,7 +1,7 @@
 import { escapeXml, postUrl } from '../../lib/feed'
 
 jest.mock('../../lib/runtime/provider', () => ({ getProvider: jest.fn() }))
-jest.mock('../../lib/siteConfig', () => ({ getDynamicBaseUrl: jest.fn(), getSiteConfig: jest.fn() }))
+jest.mock('../../lib/siteConfig', () => ({ getBaseUrl: jest.fn(), getSiteConfig: jest.fn() }))
 
 describe('feed helpers', () => {
   it('escapes XML special characters', () => {

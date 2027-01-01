@@ -1,7 +1,7 @@
 // Server component: the article body is rendered entirely on the server, so
 // react-markdown, the Prism syntax highlighter, and KaTeX never ship to (or
 // hydrate on) the client. The only client islands inside are PhotoGallery
-// (lightbox) and LikeButton. See app/blog/[id]/page.tsx for how this is passed
+// (lightbox) and LikeButton. See app/blog/[id]/post.tsx for how this is passed
 // as children into the client HighlightLayer. (issues #131, #132)
 import 'katex/dist/katex.min.css'
 
