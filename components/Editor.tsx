@@ -24,6 +24,7 @@ import { useCanEdit } from "./EditContext";
 import { useToast } from "@/components/ui/use-toast";
 import { useTranslations } from "next-intl";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { shrinkImage } from "@/lib/imageShrink";
 
 function removeFrontmatter(content: string): string {
   const frontmatterRegex = /^---\n([\s\S]*?)\n---\n/;
@@ -52,7 +53,7 @@ export default function Editor({
   // Upload an image through the provider (one endpoint for local + GitHub).
   const uploadImageForMode = useCallback(async (file: File): Promise<string> => {
     const form = new FormData();
-    form.append("file", file);
+    form.append("file", await shrinkImage(file));
     const res = await fetch("/api/upload", { method: "POST", body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || "Upload failed");

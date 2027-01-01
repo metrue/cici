@@ -8,6 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 
 export const MEMOS_PAGE_SIZE = 30
 
+export const withExtension = (name: string, extension: string) =>
+  `${name.replace(/\.[^./\\]*$/, '') || 'image'}.${extension}`
+
 export const newestFirst = (a: { date: string }, b: { date: string }) =>
   new Date(b.date).getTime() - new Date(a.date).getTime()
 

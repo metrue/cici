@@ -3,7 +3,7 @@
  */
 import fs from 'fs'
 import path from 'path'
-import { isHeic, toJpegName, normalizeUploadFile } from '@/lib/imageTranscode'
+import { isHeic, normalizeUploadFile } from '@/lib/imageTranscode'
 import type { AssetInput } from '@/lib/runtime/types'
 
 const HEIC_FIXTURE = path.join(__dirname, '../fixtures/tiny.heic')
@@ -35,17 +35,6 @@ describe('isHeic', () => {
 
   it('rejects too-short buffers', () => {
     expect(isHeic(Buffer.from([0x00, 0x01]))).toBe(false)
-  })
-})
-
-describe('toJpegName', () => {
-  it('swaps the extension for .jpg', () => {
-    expect(toJpegName('IMG_1333.jpeg')).toBe('IMG_1333.jpg')
-    expect(toJpegName('photo.HEIC')).toBe('photo.jpg')
-    expect(toJpegName('a.b.heic')).toBe('a.b.jpg')
-  })
-  it('adds .jpg when there is no extension', () => {
-    expect(toJpegName('noext')).toBe('noext.jpg')
   })
 })
 

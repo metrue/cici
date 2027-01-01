@@ -95,6 +95,10 @@ Open `/editor` to write posts and memos. In `--dir` mode it writes to disk; on t
 CLI a `--token` commits back to the repo. On a hosted deploy, `/editor` requires GitHub
 sign-in and only the repo owner can commit (see the deploy note about `CICI_TOKEN` above).
 
+Photos and screenshots added in the editor are shrunk in the browser before they are
+uploaded: at most 2048 pixels wide, JPEG for photos and WebP for PNGs (a smaller PNG in
+Safari, which cannot write WebP). Other formats (GIF, SVG, WebP) are stored as they are.
+
 ## Analytics (Umami)
 
 cici has built-in support for [Umami](https://umami.is) — privacy-focused analytics with
