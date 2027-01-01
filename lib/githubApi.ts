@@ -15,8 +15,6 @@ import {
   type UpdateFileParams
 } from './githubUtils';
 
-const REPO = 'cici';
-
 async function ensureRepoExists(octokit: Octokit, owner: string, repo: string) {
   try {
     const { data: repoData } = await octokit.repos.get({ owner, repo })
@@ -549,66 +547,4 @@ export async function getUserLogin(accessToken: string): Promise<string> {
   const octokit = getOctokit(accessToken)
   const { data: user } = await octokit.users.getAuthenticated()
   return user.name ?? user.login
-}
-
-export async function getIconUrls(
-  usernameOrAccessToken: string
-): Promise<{ iconPath: string; appleTouchIconPath: string }> {
-  let owner: string
-  let repo: string
-  let octokit: Octokit | null = null
-
-  // Check if the input is an access token or a username
-  if (usernameOrAccessToken.length > 40) {
-    // Assuming access tokens are longer than usernames
-    try {
-      octokit = getOctokit(usernameOrAccessToken)
-      const repoInfo = await getRepoInfo(usernameOrAccessToken)
-      owner = repoInfo.owner
-      repo = repoInfo.repo
-    } catch (error) {
-      console.error('Error getting authenticated user:', error)
-      // Fallback to using the access token as a username
-      owner = usernameOrAccessToken
-      repo = REPO
-    }
-  } else {
-    owner = usernameOrAccessToken
-    repo = REPO
-  }
-
-  const defaultIconPath = `https://github.com/${owner}.png`
-  const defaultAppleTouchIconPath = `https://github.com/${owner}.png`
-
-  let iconPath = defaultIconPath
-  let appleTouchIconPath = defaultAppleTouchIconPath
-
-  if (octokit) {
-    iconPath = await getIconUrl(octokit, owner, repo, 'assets/icon.jpg', defaultIconPath)
-    appleTouchIconPath = await getIconUrl(
-      octokit,
-      owner,
-      repo,
-      'assets/icon-144.jpg',
-      defaultAppleTouchIconPath
-    )
-  }
-
-  return { iconPath, appleTouchIconPath }
-}
-
-async function getIconUrl(
-  octokit: Octokit,
-  owner: string,
-  repo: string,
-  path: string,
-  defaultPath: string
-): Promise<string> {
-  try {
-    await octokit.repos.getContent({ owner, repo, path })
-    return `https://github.com/${owner}/${repo}/blob/main/${path}?raw=true`
-  } catch (error) {
-    console.warn(`No icon found in ${path}, using default:`, defaultPath)
-    return defaultPath
-  }
 }

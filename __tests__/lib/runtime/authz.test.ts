@@ -24,6 +24,15 @@ describe('isAuthorizedToWrite / isOwner', () => {
     jest.resetModules()
   })
 
+  it('needs no sign-in in local mode or with a CLI token, and always needs one on a hosted deploy', async () => {
+    expect((await load({ CICI_DIR: '/tmp/b' }, null)).canEditWithoutSignIn()).toBe(true)
+    expect((await load({ CICI_REPO: 'me/blog', CICI_TOKEN: 'ghp' }, null)).canEditWithoutSignIn()).toBe(true)
+    expect((await load({ CICI_REPO: 'me/blog' }, null)).canEditWithoutSignIn()).toBe(false)
+    expect(
+      (await load({ CICI_REPO: 'me/blog', CICI_TOKEN: 'ghp', GITHUB_ID: 'oauth' }, session('me'))).canEditWithoutSignIn()
+    ).toBe(false)
+  })
+
   it('local mode → always authorized', async () => {
     const { isAuthorizedToWrite } = await load({ CICI_DIR: '/tmp/b' }, null)
     expect(await isAuthorizedToWrite()).toBe(true)

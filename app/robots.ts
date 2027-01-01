@@ -1,8 +1,8 @@
 import { MetadataRoute } from 'next'
-import { getDynamicBaseUrl } from '@/lib/siteConfig'
+import { getBaseUrl } from '@/lib/siteConfig'
 
-export default async function robots(): Promise<MetadataRoute.Robots> {
-  const baseUrl = await getDynamicBaseUrl()
+export default function robots(): MetadataRoute.Robots {
+  const baseUrl = getBaseUrl()
   
   return {
     rules: {

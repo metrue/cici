@@ -9,32 +9,30 @@ import { NextIntlClientProvider } from 'next-intl'
 import { SessionProvider } from '../components/SessionProvider'
 import { EditProvider } from '@/components/EditContext'
 import { Toaster } from '@/components/ui/toaster'
-import { authOptions } from '@/lib/auth'
 import { getProvider } from '@/lib/runtime/provider'
-import { isAuthorizedToWrite } from '@/lib/runtime/authz'
-import { getIconUrls } from '@/lib/githubApi'
-import { getServerSession } from 'next-auth/next'
+import { canEditWithoutSignIn } from '@/lib/runtime/authz'
 import { gowun_wodum } from '@/components/ui/font'
-import { getDynamicBaseUrl, getSiteConfig } from '@/lib/siteConfig'
+import { getBaseUrl, getSiteConfig } from '@/lib/siteConfig'
 import { FEED_ALTERNATES } from '@/lib/feed'
 import Analytics from '@/components/Analytics'
 import Footer from '@/components/Footer'
 
 /** Memoized site-config fetch — used by both generateMetadata and RootLayout. */
-const getCachedSiteConfig = cache(async (accessToken?: string) => {
-  return (await getProvider(accessToken).getSiteConfig()) ?? getSiteConfig()
+const getCachedSiteConfig = cache(async () => {
+  return (await getProvider().getSiteConfig()) ?? getSiteConfig()
 })
 
+// Every page under this layout is the same for all visitors unless it reads
+// the request itself (the editor, a draft), so a CDN may keep it for a minute.
+export const revalidate = 60
+
 export async function generateMetadata(): Promise<Metadata> {
-  const session = await getServerSession(authOptions)
-  const siteConfig = await getCachedSiteConfig(session?.accessToken)
+  const siteConfig = await getCachedSiteConfig()
 
   const title = siteConfig.title
 
-  const { iconPath, appleTouchIconPath } = await getIconPaths(session?.accessToken)
-
   return {
-    metadataBase: new URL(await getDynamicBaseUrl()),
+    metadataBase: new URL(getBaseUrl()),
     title: { default: title, template: `%s | ${title}` },
     description: siteConfig.description,
     alternates: { types: FEED_ALTERNATES },
@@ -43,10 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: siteConfig.author.name,
     publisher: siteConfig.author.name,
     manifest: '/manifest.json',
-    icons: { apple: appleTouchIconPath },
+    icons: { apple: '/icon-144.jpg' },
     appleWebApp: { capable: true, statusBarStyle: 'default' },
     openGraph: {
-      images: [{ url: iconPath, width: 512, height: 512, alt: 'App Logo' }],
+      images: [{ url: '/icon.jpg', width: 512, height: 512, alt: 'App Logo' }],
       type: 'website',
       siteName: title,
       locale: 'en_US',
@@ -68,13 +66,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale()
   const messages = await getMessages()
-  const session = await getServerSession(authOptions)
-  // Show edit affordances only to whoever is actually authorized to write
-  // (owner-only on a hosted OAuth deploy) — matches the editor/upload gate.
-  const canEdit = await isAuthorizedToWrite(session)
 
   // Analytics: cici.json config merged with env vars / CLI flag
-  const siteConfig = await getCachedSiteConfig(session?.accessToken)
+  const siteConfig = await getCachedSiteConfig()
   const analytics = siteConfig?.analytics
   const umamiWebsiteId =
     process.env.CICI_UMAMI_WEBSITE_ID ||           // --umami-site CLI flag
@@ -98,7 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <NextIntlClientProvider messages={messages}>
           <SessionProvider>
-            <EditProvider canEdit={canEdit}>
+            <EditProvider canEditWithoutSignIn={canEditWithoutSignIn()}>
               <main className='pb-20 m-auto'>{children}</main>
               <CreateButton messages={messages} />
               <Footer />
@@ -109,19 +103,4 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </body>
     </html>
   )
-}
-
-async function getIconPaths(accessToken: string | undefined) {
-  const defaultIconPath = '/icon.jpg'
-  const defaultAppleTouchIconPath = '/icon-144.jpg'
-
-  if (accessToken) {
-    const iconUrls = await getIconUrls(accessToken)
-    return iconUrls
-  }
-
-  return {
-    iconPath: defaultIconPath,
-    appleTouchIconPath: defaultAppleTouchIconPath,
-  }
 }

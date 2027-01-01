@@ -1,12 +1,12 @@
 import { MetadataRoute } from 'next'
 import { getProvider } from '@/lib/runtime/provider'
-import { getDynamicBaseUrl } from '@/lib/siteConfig'
+import { getBaseUrl } from '@/lib/siteConfig'
 import { postUrl } from '@/lib/feed'
 
 export const revalidate = 3600 // Revalidate every hour
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = await getDynamicBaseUrl()
+  const baseUrl = getBaseUrl()
 
   // Static pages
   const staticPages: MetadataRoute.Sitemap = [

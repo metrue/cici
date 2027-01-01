@@ -1,7 +1,8 @@
 /**
  * Write authorization — the single place that decides "may the current request
- * edit content?". Consumed by the editor page (`app/editor/page.tsx`) and every
- * GraphQL mutation (`app/api/graphql/route.ts`).
+ * edit content?". Consumed by the editor page (`app/editor/page.tsx`), the draft page, every
+ * GraphQL mutation (`app/api/graphql/route.ts`) and the session callback
+ * (`lib/auth.ts`), which tells the browser whether to show the owner's controls.
  *
  * Three trust models, matching the runtime backends:
  *   - local (`npx cici --dir` / `next dev`)      → always writable (own machine)
@@ -53,21 +54,26 @@ export async function isOwner(session?: Session | null): Promise<boolean> {
   return false
 }
 
-/**
- * The authorization gate for all writes. See the module header for the trust
- * models. Pass `session` when the caller already holds it.
- */
-export async function isAuthorizedToWrite(session?: Session | null): Promise<boolean> {
+/** Whether whoever reaches this server may write without signing in — the same answer for every visitor. */
+export function canEditWithoutSignIn(): boolean {
   // Local (`--dir` / `next dev`): own machine, always writable — checked first
   // so a locally-configured OAuth app can't lock you out of your own files.
   if (isLocalMode()) return true
 
   // Localhost CLI (no OAuth app): single trusted user on loopback — a preset
   // CICI_TOKEN (from `--token`) is the write credential.
-  if (!isHostedOAuthMode()) return !!process.env.CICI_TOKEN
+  return !isHostedOAuthMode() && !!process.env.CICI_TOKEN
+}
+
+/**
+ * The authorization gate for all writes. See the module header for the trust
+ * models. Pass `session` when the caller already holds it.
+ */
+export async function isAuthorizedToWrite(session?: Session | null): Promise<boolean> {
+  if (canEditWithoutSignIn()) return true
 
   // Hosted OAuth deploy: only the owner may write, via their own session.
-  return isOwner(session)
+  return isHostedOAuthMode() && isOwner(session)
 }
 
 /**

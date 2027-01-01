@@ -116,6 +116,7 @@ const typeDefs = `
     city: String
     street: String
     status: String!
+    imageUrl: String
     publishedAt: String
     lastModified: String!
   }
@@ -410,7 +411,7 @@ const resolvers: { Query: QueryResolvers; Mutation: MutationResolvers } = {
           if (!post) {
             throw new Error('Blog post not found after update')
           }
-          // Refresh the cached blog listing so the edit shows immediately.
+          // Refresh the cached blog listing so the edit is in the next render.
           revalidateTag(BLOG_INDEX_TAG)
           return post
         } else {
@@ -420,7 +421,7 @@ const resolvers: { Query: QueryResolvers; Mutation: MutationResolvers } = {
           if (!post) {
             throw new Error('Blog post not found after creation')
           }
-          // Refresh the cached blog listing so the new post shows immediately.
+          // Refresh the cached blog listing so the new post is in the next render.
           revalidateTag(BLOG_INDEX_TAG)
           return post
         }
@@ -435,7 +436,7 @@ const resolvers: { Query: QueryResolvers; Mutation: MutationResolvers } = {
 
       try {
         await client.deleteBlogPost(id)
-        // Refresh the cached blog listing so the removal shows immediately.
+        // Refresh the cached blog listing so the removal is in the next render.
         revalidateTag(BLOG_INDEX_TAG)
         return true
       } catch (error) {

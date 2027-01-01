@@ -119,6 +119,33 @@ npx cici --dir ./data --umami-site xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 
 The CLI flag overrides `cici.json`. Self-hosted Umami? Add `"umamiScriptUrl"`.
 
+## Language
+
+cici's own labels (the tab titles, the editor) are in English. Set `locale` in `cici.json`
+to change that for the whole site:
+
+```json
+{ "locale": "zh" }
+```
+
+Available: `en`, `zh`, `zh-TW`, `zh-HK`, `ja`, `ko`, `fr`, `de`, `es`, `pt`, `ru`, `ar`, `hi`,
+`it`, `nl`, `tr`, `pl`, `vi`, `th`, `id`.
+
+## Caching
+
+The home page, `/blog`, `/memos` and each post are the same for every visitor, and are sent
+with `Cache-Control: s-maxage=60, stale-while-revalidate=604740`. A CDN in front of cici
+(Vercel's, without any setup) answers from its copy, and refreshes it in the background
+once it is a minute old. So a page can show the old version for a minute after an edit, and
+once more on the first view after that. A change pushed to the content repository with git
+can take five more minutes, which is how long cici keeps what it reads from GitHub.
+
+The owner's controls, the owner's current post list and drafts load in the browser after
+sign-in. A draft is only served at `/blog/<id>/draft`.
+
+Feeds, the sitemap and canonical links are built from `NEXTAUTH_URL`, or on Vercel from the
+project's production domain. On another host, set `NEXTAUTH_URL` to the site's public URL.
+
 > **Migrating from `site-config.json`?** Rename it to `cici.json`. Both names are
 > supported, but `cici.json` is preferred.
 

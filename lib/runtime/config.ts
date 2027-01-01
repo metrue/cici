@@ -76,7 +76,8 @@ export function resolveRuntimeConfig(sessionToken?: string): RuntimeConfig {
 
   // Local development: serve the shipped demo fixture under <cwd>/sample-content.
   // Real blog content lives in a separate repo — served via CICI_DIR/CICI_REPO.
-  if (process.env.NODE_ENV === 'development') {
+  // `next build` renders the cacheable pages once; it has no site, so it gets the sample one.
+  if (process.env.NODE_ENV === 'development' || process.env.NEXT_PHASE === 'phase-production-build') {
     return { kind: 'local', dir: path.join(process.cwd(), 'sample-content') }
   }
 

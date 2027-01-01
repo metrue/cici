@@ -5,11 +5,12 @@
 // or GitHubProvider.getSiteConfig()). Keep this file's shape in sync with the
 // SiteConfig interface below.
 import siteConfig from '@/sample-content/cici.json'
-import { headers } from 'next/headers'
 
 export interface SiteConfig {
   title: string
   description: string
+  /** Interface language, one of `i18n/messages/`. Defaults to `en`. */
+  locale?: string
   author: {
     name: string
     bio: string
@@ -35,20 +36,8 @@ export function getSiteConfig(): SiteConfig {
   return siteConfig
 }
 
-export async function getDynamicBaseUrl(): Promise<string> {
-  try {
-    const headersList = await headers()
-    const host = headersList.get('host')
-    const protocol = headersList.get('x-forwarded-proto') || 'http'
-    
-    if (host) {
-      return `${protocol}://${host}`
-    }
-  } catch (error) {
-    // Fall back to a default URL if headers are not available
-    console.warn('Could not get dynamic base URL, falling back to default:', error)
-  }
-  
-  // Fallback for build time or when headers are not available
-  return 'https://blog.minghe.me'
+/** Where the site is served, without a trailing slash. */
+export function getBaseUrl(): string {
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  return (process.env.NEXTAUTH_URL || (production ? `https://${production}` : 'http://localhost:3000')).replace(/\/$/, '')
 }

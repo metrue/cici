@@ -5,7 +5,6 @@ import { getTranslations } from 'next-intl/server'
 import { MEMOS_PAGE_SIZE } from '@/lib/utils'
 import type { Metadata } from 'next'
 
-export const revalidate = 60
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('HomePage'))('memos') }

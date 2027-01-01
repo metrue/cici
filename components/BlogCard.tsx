@@ -6,7 +6,9 @@ import Link from "next/link";
 const BlogCardContent = ({ post }: { post: BlogPostSummary }) => {
   return (
     <Link
-      href={`/blog/${encodeURIComponent(post.id)}`}
+      href={`/blog/${encodeURIComponent(post.id)}${post.status === 'draft' ? '/draft' : ''}`}
+      // A cached post is prefetched whole; a list of cards would download every post.
+      prefetch={false}
       className="block p-6 h-full flex flex-col justify-between"
       aria-label={post.title}
     >

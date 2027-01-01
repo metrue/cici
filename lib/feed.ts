@@ -1,6 +1,7 @@
 import { decodeBlogContent, excerpt } from '@/lib/markdown'
 import { getProvider } from '@/lib/runtime/provider'
-import { getDynamicBaseUrl, getSiteConfig } from '@/lib/siteConfig'
+import { getBaseUrl, getSiteConfig } from '@/lib/siteConfig'
+import { newestFirst } from '@/lib/utils'
 
 export const FEED_ALTERNATES = {
   'application/rss+xml': '/rss.xml',
@@ -12,8 +13,8 @@ export const FEED_HEADERS = { 'Cache-Control': 'public, max-age=3600, s-maxage=3
 /** The site's identity and its posts, newest first, XML-escaped for a feed template. */
 export async function loadFeed() {
   const provider = getProvider()
-  const [baseUrl, site, posts] = await Promise.all([
-    getDynamicBaseUrl(),
+  const baseUrl = getBaseUrl()
+  const [site, posts] = await Promise.all([
     provider.getSiteConfig(),
     provider.getBlogPosts().catch((error) => {
       console.error('Error fetching blog posts for feed:', error)
@@ -27,7 +28,7 @@ export async function loadFeed() {
     description: escapeXml(description),
     author: escapeXml(author.name),
     entries: posts
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort(newestFirst)
       .map((post) => ({
         link: postUrl(baseUrl, post.id),
         title: escapeXml(decodeBlogContent(post.title)),

@@ -13,7 +13,6 @@ import {
   updateBlogPost,
   uploadImage,
   getUserLogin,
-  getIconUrls,
 } from '@/lib/githubApi'
 import { Octokit } from '@octokit/rest'
 
@@ -363,28 +362,6 @@ Original content`
 
       const result = await getUserLogin('fake-token')
       expect(result).toBe('johndoe')
-    })
-  })
-
-  describe('getIconUrls', () => {
-    it('should return GitHub avatar URLs for username', async () => {
-      const result = await getIconUrls('testuser')
-      
-      expect(result.iconPath).toBe('https://github.com/testuser.png')
-      expect(result.appleTouchIconPath).toBe('https://github.com/testuser.png')
-    })
-
-    it('should check for custom icons when access token provided', async () => {
-      const longToken = 'a'.repeat(50) // Long token to trigger token detection
-      
-      ;(mockOctokit.repos.getContent as unknown as jest.Mock)
-        .mockResolvedValueOnce({ data: {} }) // icon exists
-        .mockResolvedValueOnce({ data: {} }) // apple-touch-icon exists
-
-      const result = await getIconUrls(longToken)
-      
-      expect(result.iconPath).toBe('https://github.com/testuser/cici/blob/main/assets/icon.jpg?raw=true')
-      expect(result.appleTouchIconPath).toBe('https://github.com/testuser/cici/blob/main/assets/icon-144.jpg?raw=true')
     })
   })
 

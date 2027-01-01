@@ -20,7 +20,7 @@ export interface BlogPost {
   }
 
   /** What a list card shows — post bodies stay on the server. */
-  export type BlogPostSummary = Pick<BlogPost, 'id' | 'title' | 'date' | 'imageUrl'>
+  export type BlogPostSummary = Pick<BlogPost, 'id' | 'title' | 'date' | 'imageUrl' | 'status'>
   
   export type Memo = {
     id: string

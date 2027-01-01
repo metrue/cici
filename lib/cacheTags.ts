@@ -11,7 +11,7 @@
  * Tags the blog directory listing (the live index the homepage and `/blog`
  * are built from). A single per-deployment tag is enough: a cici deployment
  * serves exactly one content repo. The owner's editor mutations revalidate it
- * so edits appear immediately; anonymous reads stay served from the Data Cache
+ * so the next render has the edit; anonymous reads stay served from the Data Cache
  * within the fetch's `revalidate` window.
  */
 export const BLOG_INDEX_TAG = 'blog-index'

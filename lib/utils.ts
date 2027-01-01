@@ -8,6 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 
 export const MEMOS_PAGE_SIZE = 30
 
+export const newestFirst = (a: { date: string }, b: { date: string }) =>
+  new Date(b.date).getTime() - new Date(a.date).getTime()
+
 export function getRelativeTimeString(timestamp: string): string {
   const date = new Date(timestamp);
   const now = new Date();
