@@ -8,14 +8,15 @@ const isDev = process.env.NODE_ENV !== 'production'
 
 // Content-Security-Policy. Kept intentionally permissive because post bodies can
 // embed raw HTML (rehype-raw) — arbitrary https images/iframes/media must keep
-// working — and Umami analytics loads a third-party script + beacon. `img-src`
+// working — and Umami analytics loads a third-party script + beacon, as does the
+// Web Analytics script Cloudflare injects into sites it proxies. `img-src`
 // stays broad even though next/image proxies most images same-origin. In dev we
 // additionally allow `'unsafe-eval'` (Next HMR) and `ws:`/`wss:` (fast refresh).
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  `script-src 'self' 'unsafe-inline' https://cloud.umami.is${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' https://cloud.umami.is https://static.cloudflareinsights.com${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
