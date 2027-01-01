@@ -1,14 +1,9 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Heart } from 'lucide-react'
 import { useUmamiTracking } from './Analytics'
-
-interface LikeInfo {
-  count: number
-  countries: string[]
-  userLiked: boolean
-}
+import { fetchLikes, type LikeInfo } from '@/lib/likeClient'
 
 interface LikeButtonProps {
   type: 'blog' | 'memo'
@@ -25,42 +20,16 @@ export default function LikeButton({ type, id, initialLikes, className = '' }: L
   const [hasInteracted, setHasInteracted] = useState(false)
   const trackEvent = useUmamiTracking()
 
-  const fetchLikes = useCallback(async () => {
-    try {
-      const response = await fetch('/api/graphql', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: `
-            query GetLikes($itemType: String!, $id: String!) {
-              getLikes(itemType: $itemType, id: $id) {
-                count
-                countries
-                userLiked
-              }
-            }
-          `,
-          variables: { itemType: type, id },
-        }),
-      })
-
-      const result = await response.json()
-      if (result.data?.getLikes) {
-        setLikes(result.data.getLikes)
-      }
-    } catch (error) {
-      console.error('Error fetching likes:', error)
-    }
-  }, [type, id])
-
-  // Fetch initial likes data if not provided
   useEffect(() => {
-    if (!initialLikes && !hasInteracted) {
-      fetchLikes()
+    if (initialLikes || hasInteracted) return
+    let current = true
+    fetchLikes(type, id).then((fetched) => {
+      if (fetched && current) setLikes(fetched)
+    })
+    return () => {
+      current = false
     }
-  }, [initialLikes, hasInteracted, fetchLikes])
+  }, [initialLikes, hasInteracted, type, id])
 
   const toggleLike = async () => {
     if (isLoading) return

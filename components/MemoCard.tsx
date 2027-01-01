@@ -9,6 +9,7 @@ import {
 
 import { AiOutlineEllipsis, AiOutlineLoading3Quarters } from 'react-icons/ai'
 import { MapPin } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Memo } from '@/lib/types'
 import ReactMarkdown from 'react-markdown'
@@ -44,6 +45,9 @@ function memoLocationLabel(memo: Memo): string | null {
 export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCardProps) => {
   const t = useTranslations('HomePage')
   const location = memoLocationLabel(memo)
+  // The date is in the viewer's time zone, which the server does not know.
+  const [date, setDate] = useState('')
+  useEffect(() => setDate(formatMemoDate(memo.timestamp)), [memo.timestamp])
 
   return (
     <article
@@ -164,7 +168,7 @@ export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCar
       <footer className='flex items-center justify-between text-xs text-gray-400 pt-3 border-t border-gray-100'>
         <div className='flex items-center gap-2 min-w-0'>
           <time dateTime={memo.timestamp} className='whitespace-nowrap tabular-nums'>
-            {formatMemoDate(memo.timestamp)}
+            {date}
           </time>
           {location && (
             <>

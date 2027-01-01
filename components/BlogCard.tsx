@@ -1,9 +1,9 @@
 "use client";
 
-import { BlogPost } from "@/lib/types";
+import { BlogPostSummary } from "@/lib/types";
 import Link from "next/link";
 
-const BlogCardContent = ({ post }: { post: BlogPost }) => {
+const BlogCardContent = ({ post }: { post: BlogPostSummary }) => {
   return (
     <Link
       href={`/blog/${encodeURIComponent(post.id)}`}
@@ -22,7 +22,7 @@ const BlogCardContent = ({ post }: { post: BlogPost }) => {
   );
 };
 
-export const BlogCard = ({ post }: { post: BlogPost }) => (
+export const BlogCard = ({ post }: { post: BlogPostSummary }) => (
   <div className="group bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
     {post.imageUrl && (
       <div 
