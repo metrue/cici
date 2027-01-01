@@ -2,6 +2,7 @@
 
 import { BlogPostSummary } from "@/lib/types";
 import Link from "next/link";
+import Image from "./FallbackImage";
 
 const BlogCardContent = ({ post }: { post: BlogPostSummary }) => {
   return (
@@ -27,14 +28,14 @@ const BlogCardContent = ({ post }: { post: BlogPostSummary }) => {
 export const BlogCard = ({ post }: { post: BlogPostSummary }) => (
   <div className="group bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
     {post.imageUrl && (
-      <div 
-        className="h-48 bg-gray-100 relative overflow-hidden"
-        style={{
-          backgroundImage: `url(${post.imageUrl})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
+      <div className="h-48 bg-gray-100 relative overflow-hidden">
+        <Image
+          src={post.imageUrl}
+          alt=""
+          fill
+          sizes="(min-width: 768px) 356px, 100vw"
+          className="object-cover"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
       </div>
     )}

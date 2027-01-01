@@ -14,8 +14,8 @@ import type { BlogPost } from '@/lib/types'
 import { cache } from 'react'
 
 // Reads use the anonymous provider: the content repo is public (see
-// lib/runtime/config.ts). Writes (edit/delete) run client-side with the
-// visitor's OAuth token.
+// lib/runtime/config.ts). Writes (edit/delete) go through /api/graphql, which
+// authorizes them.
 export const loadPost = cache(async (id: string) => {
   const post = await getProvider().getBlogPost(decodeBlogContent(id))
   return post && { ...post, title: decodeBlogContent(post.title) }

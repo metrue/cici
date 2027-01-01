@@ -21,6 +21,7 @@ import remarkMath from 'remark-math'
 import { tomorrow } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { useTranslations } from 'next-intl'
 import LikeButton from './LikeButton'
+import { useCanEdit } from './EditContext'
 
 interface MemoCardProps {
   memo: Memo
@@ -44,6 +45,7 @@ function memoLocationLabel(memo: Memo): string | null {
 
 export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCardProps) => {
   const t = useTranslations('HomePage')
+  const canEdit = useCanEdit()
   const location = memoLocationLabel(memo)
   // The date is in the viewer's time zone, which the server does not know.
   const [date, setDate] = useState('')
@@ -57,47 +59,49 @@ export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCar
       {/* Floating actions — absolute top-right of the card.
           Sits within the card's pt-10 padding zone (40px) so it never
           overlaps content, which starts at y=40px. */}
-      <div className='absolute top-2.5 right-3 z-10'>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='ghost'
-              aria-label='More actions'
-              className='text-gray-400 hover:text-gray-700 bg-transparent h-6 w-6 p-0 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity'
+      {canEdit && (
+        <div className='absolute top-2.5 right-3 z-10'>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='ghost'
+                aria-label='More actions'
+                className='text-gray-400 hover:text-gray-700 bg-transparent h-6 w-6 p-0 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity'
+              >
+                <AiOutlineEllipsis className='h-4 w-4' />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align='end'
+              side='bottom'
+              className='z-50 bg-white border border-gray-200 shadow-lg rounded-md min-w-[120px]'
+              sideOffset={4}
             >
-              <AiOutlineEllipsis className='h-4 w-4' />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align='end'
-            side='bottom'
-            className='z-50 bg-white border border-gray-200 shadow-lg rounded-md min-w-[120px]'
-            sideOffset={4}
-          >
-            <DropdownMenuItem
-              onSelect={() => onDelete(memo.id)}
-              disabled={isDeleting}
-              className='px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 focus:bg-gray-100 text-red-600 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed'
-            >
-              {isDeleting ? (
-                <div className='flex items-center gap-2'>
-                  <AiOutlineLoading3Quarters className='h-4 w-4 animate-spin' />
-                  {t('delete')}
-                </div>
-              ) : (
-                t('delete')
-              )}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => onEdit(memo.id)}
-              disabled={isDeleting}
-              className='px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 focus:bg-gray-100 text-gray-700 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed'
-            >
-              {t('edit')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              <DropdownMenuItem
+                onSelect={() => onDelete(memo.id)}
+                disabled={isDeleting}
+                className='px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 focus:bg-gray-100 text-red-600 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed'
+              >
+                {isDeleting ? (
+                  <div className='flex items-center gap-2'>
+                    <AiOutlineLoading3Quarters className='h-4 w-4 animate-spin' />
+                    {t('delete')}
+                  </div>
+                ) : (
+                  t('delete')
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => onEdit(memo.id)}
+                disabled={isDeleting}
+                className='px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 focus:bg-gray-100 text-gray-700 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed'
+              >
+                {t('edit')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
 
       {/* Content — leads the card, Instagram/Rednote-style.
           Padding stays symmetric (inherits the card's p-5). The ⋯ button is

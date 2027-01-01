@@ -20,7 +20,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { useSession } from 'next-auth/react'
+import { useCanEdit } from '@/components/EditContext'
+import { graphql } from '@/lib/graphql'
 import { useTranslations } from 'next-intl'
 import { useToast } from '@/components/ui/use-toast'
 
@@ -51,49 +52,25 @@ export function PostView({
 }
 
 /**
- * Owner-only edit/delete menu shown above the post. Renders nothing for
- * anonymous readers, so it never appears in the public (Lighthouse) DOM.
+ * Edit/delete menu shown above the post to whoever can edit. Renders nothing
+ * for other readers, so it never appears in the public (Lighthouse) DOM.
  */
 export function PostActions({ postId }: { postId: string }) {
   const [isDeleting, setIsDeleting] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
-  const { data: session, status } = useSession()
+  const canEdit = useCanEdit()
   const t = useTranslations('HomePage')
 
-  if (status !== 'authenticated') {
+  if (!canEdit) {
     return null
   }
 
   const handleDeleteBlogPost = async () => {
-    if (!session?.accessToken) {
-      console.error('No access token available')
-      return
-    }
-
     setIsDeleting(true)
     try {
-      const response = await fetch('/api/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: `
-            mutation DeleteBlogPost($id: String!) {
-              deleteBlogPost(id: $id)
-            }
-          `,
-          variables: { id: postId },
-        }),
-      })
-
-      const result = await response.json()
-      if (result.errors) {
-        throw new Error(result.errors[0].message)
-      }
-      if (!response.ok) {
-        throw new Error('Failed to delete blog post')
-      }
+      await graphql('mutation DeleteBlogPost($id: String!) { deleteBlogPost(id: $id) }', { id: postId })
 
       toast({ title: t('success'), description: t('blogPostDeleted'), duration: 3000 })
       setTimeout(() => router.push('/blog'), 500)
