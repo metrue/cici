@@ -18,6 +18,9 @@ export interface BlogPost {
     publishedAt?: string
     lastModified: string
   }
+
+  /** What a list card shows — post bodies stay on the server. */
+  export type BlogPostSummary = Pick<BlogPost, 'id' | 'title' | 'date' | 'imageUrl'>
   
   export type Memo = {
     id: string

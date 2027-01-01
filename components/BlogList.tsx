@@ -1,12 +1,12 @@
 'use client'
 
 import { BlogCard } from './BlogCard'
-import { BlogPost } from '@/lib/types'
+import { BlogPostSummary } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-export default function BlogList({ posts }: { posts: BlogPost[] }) {
+export default function BlogList({ posts }: { posts: BlogPostSummary[] }) {
   const router = useRouter()
   const t = useTranslations('HomePage')
 
@@ -29,12 +29,10 @@ export default function BlogList({ posts }: { posts: BlogPost[] }) {
     )
   }
 
-  const sorted = [...posts].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
   return (
     <div className='max-w-3xl mx-auto px-4 py-8'>
       <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-        {sorted.map((post) => (
+        {posts.map((post) => (
           <BlogCard key={post.id} post={post} />
         ))}
       </div>

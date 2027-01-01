@@ -2,14 +2,13 @@
 
 import "katex/dist/katex.min.css";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Masonry from "react-masonry-css";
 
 import { Memo } from "@/lib/types";
 import { MemoCard } from "./MemoCard";
-import { formatTimestamp } from "@/lib/utils";
-
-type FormattedMemo = Memo & { formattedTimestamp: string };
+import { MEMOS_PAGE_SIZE } from "@/lib/utils";
+import { graphql } from "@/lib/graphql";
 
 const breakpointColumns = {
   default: 2,
@@ -17,50 +16,67 @@ const breakpointColumns = {
 };
 
 export default function PublicMemosList({
-  memos,
+  memos: firstPage,
+  hasMore: firstPageHasMore,
 }: {
   memos: Memo[];
+  hasMore: boolean;
 }) {
-  const [formattedMemos, setFormattedMemos] = useState<FormattedMemo[]>([]);
+  const [memos, setMemos] = useState(firstPage);
+  const [hasMore, setHasMore] = useState(firstPageHasMore);
   const [deletingMemoId, setDeletingMemoId] = useState<string | null>(null);
+  const nextPageTrigger = useRef<HTMLDivElement>(null);
+  const loading = useRef(false);
+
+  const loadNextPage = useCallback(async () => {
+    if (loading.current) return;
+    loading.current = true;
+    try {
+      const data = await graphql(
+        `query Memos($offset: Int, $limit: Int) {
+          memos(offset: $offset, limit: $limit) { id content timestamp image latitude longitude city street }
+        }`,
+        { offset: memos.length, limit: MEMOS_PAGE_SIZE },
+      );
+      // A memo added or removed since the last page shifts the offsets.
+      setMemos((loaded) => {
+        const loadedIds = new Set(loaded.map((memo) => memo.id));
+        return [...loaded, ...data.memos.filter((memo: Memo) => !loadedIds.has(memo.id))];
+      });
+      setHasMore(data.memos.length === MEMOS_PAGE_SIZE);
+    } catch (e) {
+      console.error(`error loading memos: ${e}`);
+    } finally {
+      loading.current = false;
+    }
+  }, [memos.length]);
 
   useEffect(() => {
-    const formatted = memos.map((memo) => ({
-      ...memo,
-      formattedTimestamp: formatTimestamp(memo.timestamp),
-    }));
-    setFormattedMemos(formatted);
-  }, [memos]);
+    const trigger = nextPageTrigger.current;
+    if (!hasMore || !trigger) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) loadNextPage();
+      },
+      { rootMargin: '800px' },
+    );
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [hasMore, loadNextPage]);
 
   const handleDelete = async (id: string) => {
     try {
       setDeletingMemoId(id);
 
-      const response = await fetch('/api/graphql', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: `
-            mutation DeleteMemo($id: String!) {
-              deleteMemo(id: $id)
-            }
-          `,
-          variables: { id },
-        }),
-      });
+      await graphql(
+        `mutation DeleteMemo($id: String!) {
+          deleteMemo(id: $id)
+        }`,
+        { id },
+      );
 
-      const result = await response.json();
-      if (result.errors) {
-        throw new Error(result.errors[0].message);
-      }
-
-      if (!response.ok) {
-        throw new Error('Failed to delete memo')
-      }
-
-      setFormattedMemos((preMemos) => preMemos.filter((memo) => memo.id !== id))
+      setMemos((loaded) => loaded.filter((memo) => memo.id !== id))
     } catch (e) {
       console.error(`error delete memo: ${e}`)
     } finally {
@@ -69,7 +85,7 @@ export default function PublicMemosList({
   }
 
 
-  if (formattedMemos.length === 0) {
+  if (memos.length === 0) {
     return (
       <div className='flex flex-col items-center mt-16 space-y-6'>
         <div className='text-center space-y-3'>
@@ -81,21 +97,24 @@ export default function PublicMemosList({
   }
 
   return (
-    <Masonry
-      breakpointCols={breakpointColumns}
-      className="memos-masonry"
-      columnClassName="memos-masonry-col"
-    >
-      {formattedMemos.map((memo) => (
-        <div key={memo.id} className="mb-4">
-          <MemoCard
-            memo={memo}
-            onDelete={handleDelete}
-            onEdit={() => { }}
-            isDeleting={deletingMemoId === memo.id}
-          />
-        </div>
-      ))}
-    </Masonry>
+    <>
+      <Masonry
+        breakpointCols={breakpointColumns}
+        className="memos-masonry"
+        columnClassName="memos-masonry-col"
+      >
+        {memos.map((memo) => (
+          <div key={memo.id} className="mb-4">
+            <MemoCard
+              memo={memo}
+              onDelete={handleDelete}
+              onEdit={() => { }}
+              isDeleting={deletingMemoId === memo.id}
+            />
+          </div>
+        ))}
+      </Masonry>
+      {hasMore && <div ref={nextPageTrigger} aria-hidden="true" />}
+    </>
   );
 }

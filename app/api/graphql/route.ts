@@ -16,7 +16,8 @@ import {
   getLikeInfo, 
   createItemKey,
   createUserFingerprint,
-  LikeData 
+  LikeData,
+  LikesDatabase
 } from '@/lib/likeUtils'
 
 // GraphQL resolver context type
@@ -27,11 +28,13 @@ interface GraphQLContext {
     name?: string
   } | null
   request: NextRequest
+  /** One read of the likes file serves every getLikes field of a request. */
+  likes?: Promise<LikesDatabase>
 }
 
 // GraphQL resolver types
 type QueryResolvers = {
-  memos: (parent: unknown, args: unknown, context: GraphQLContext) => Promise<Memo[]>
+  memos: (parent: unknown, args: { offset: number; limit?: number | null }, context: GraphQLContext) => Promise<Memo[]>
   getLikes: (parent: unknown, args: { itemType: string; id: string }, context: GraphQLContext) => Promise<LikeInfo>
   blogPosts: (parent: unknown, args: unknown, context: GraphQLContext) => Promise<BlogPost[]>
   blogPost: (parent: unknown, args: { id: string }, context: GraphQLContext) => Promise<BlogPost | null>
@@ -170,7 +173,7 @@ const typeDefs = `
   }
 
   type Query {
-    memos: [Memo!]!
+    memos(offset: Int = 0, limit: Int): [Memo!]!
     getLikes(itemType: String!, id: String!): LikeInfo!
     blogPosts: [BlogPost!]!
     blogPost(id: String!): BlogPost
@@ -201,36 +204,28 @@ async function writableProvider(context: GraphQLContext) {
 
 const resolvers: { Query: QueryResolvers; Mutation: MutationResolvers } = {
   Query: {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    memos: async (_parent, _args, _context) => {
+    memos: async (_parent, { offset, limit }) => {
       try {
         const client = getProvider()
         const result = await client.getMemos()
-        return Array.isArray(result) ? result : []
+        if (!Array.isArray(result)) return []
+        return result.slice(offset, limit == null ? undefined : offset + limit)
       } catch (error) {
         console.error('Error fetching memos:', error)
         return []
       }
     },
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getLikes: async (_parent, { itemType, id }, context) => {
       try {
-        const client = getProvider()
-        const likesData = await client.getLikes()
-        
-        console.log('getLikes - fetched data:', JSON.stringify(likesData, null, 2))
-        
+        const likesData = await (context.likes ??= getProvider().getLikes())
+
         const ip = getClientIP(context.request)
         const location = getLocationFromHeaders(context.request)
         const hashedIP = hashIP(ip)
         const userFingerprint = createUserFingerprint(hashedIP, location)
         
         const itemKey = createItemKey(itemType as 'blog' | 'memo', id)
-        const likeInfo = getLikeInfo(likesData, itemKey, userFingerprint)
-        
-        console.log('getLikes - computed like info:', JSON.stringify(likeInfo, null, 2))
-        
-        return likeInfo
+        return getLikeInfo(likesData, itemKey, userFingerprint)
       } catch (error) {
         console.error('Error fetching likes:', error)
         return { count: 0, countries: [], userLiked: false }

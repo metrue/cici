@@ -21,7 +21,10 @@ export default async function BlogPage() {
   try {
     // Drafts are owner-only (canWrite() alone is true for any authenticated user).
     const posts = await client.getBlogPosts({ includeDrafts: await isAuthorizedToWrite(session) });
-    return <BlogList posts={posts} />;
+    const summaries = posts
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .map(({ id, title, date, imageUrl }) => ({ id, title, date, imageUrl }));
+    return <BlogList posts={summaries} />;
   } catch (error) {
     console.error("Error fetching blog posts:", error);
     return (
