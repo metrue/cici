@@ -52,7 +52,7 @@ no fork of this repo.
 {
   "private": true,
   "scripts": { "build": "cici build" },
-  "dependencies": { "cici": "^0.6.0" }
+  "dependencies": { "cici": "^0.10.0" }
 }
 ```
 
