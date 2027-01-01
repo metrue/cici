@@ -10,7 +10,7 @@
  * client-side probing, no layout shift.
  */
 
-import Image from 'next/image'
+import Image from '@/components/FallbackImage'
 import { useMemo, useState } from 'react'
 import { RowsPhotoAlbum, type Photo } from 'react-photo-album'
 import 'react-photo-album/rows.css'

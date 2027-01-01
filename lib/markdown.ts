@@ -112,6 +112,20 @@ export function removeFrontmatter(content: string): string {
   return body
 }
 
+/** Plain-text summary of a stored post, for meta descriptions and feeds. */
+export function excerpt(raw: string, maxLength: number): string {
+  const text = normalizeBlogContent(raw)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text
+}
+
 /**
  * Best-effort `decodeURIComponent` — some stored content is percent-encoded,
  * some isn't. Returns the input unchanged if it isn't valid encoded text.

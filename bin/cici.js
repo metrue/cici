@@ -246,6 +246,7 @@ function runBuild() {
   const config = {
     version: 3,
     routes: [
+      ...headerRoutes(nextDir),
       { handle: 'filesystem' },
       { src: '/(.*)', dest: '/index' },
     ],
@@ -255,7 +256,7 @@ function runBuild() {
         { protocol: 'https', hostname: '**' },
         { protocol: 'http', hostname: '**' },
       ],
-      minimumCacheTTL: 60,
+      minimumCacheTTL: readManifest(nextDir, 'images-manifest.json').images.minimumCacheTTL,
       formats: ['image/webp'],
     },
   }
@@ -273,6 +274,25 @@ function runBuild() {
     `    ✓ ${rel(path.join(outDir, 'config.json'))}\n` +
     `\n  Deploy on Vercel with no app source — it serves .vercel/output directly.\n\n`
   )
+}
+
+function readManifest(nextDir, name) {
+  return JSON.parse(fs.readFileSync(path.join(nextDir, name), 'utf8'))
+}
+
+/**
+ * next.config's `headers()` as Build Output routes. The function handler boots
+ * NextServer directly, which skips Next's own header routing, so Vercel has to
+ * apply them — and this way they cover the static files too.
+ */
+function headerRoutes(nextDir) {
+  return readManifest(nextDir, 'routes-manifest.json').headers.map(({ regex, headers, has, missing }) => ({
+    src: regex,
+    has,
+    missing,
+    headers: Object.fromEntries(headers.map(({ key, value }) => [key, value])),
+    continue: true,
+  }))
 }
 
 /** Default command: serve a --dir or --repo target from CLI options. */

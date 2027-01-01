@@ -68,9 +68,14 @@ const nextConfig = {
   cacheHandler: new URL('./cache-handler.cjs', import.meta.url).pathname,
   cacheMaxMemorySize: 0,
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
     // Serve modern formats; next/image negotiates AVIF → WebP → original.
     formats: ['image/avif', 'image/webp'],
+    // Content images live at stable URLs, and every re-optimization after the
+    // TTL expires is billed against the Vercel quota — GitHub's own 5-minute
+    // max-age would otherwise decide.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
     remotePatterns: [
       {
         protocol: 'https',
@@ -94,19 +99,6 @@ const nextConfig = {
       // reads Accept-Language via `headers()` — so Next emits `no-store` and
       // overrides any Cache-Control set here. The real fix is making the route
       // non-dynamic (client-side session + non-header locale); tracked separately.
-      {
-        source: '/api/:path*',
-        headers: [
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET,DELETE,PATCH,POST,PUT' },
-          {
-            key: 'Access-Control-Allow-Headers',
-            value:
-              'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version',
-          },
-        ],
-      },
     ]
   },
   async rewrites() {

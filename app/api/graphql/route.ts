@@ -254,6 +254,7 @@ const resolvers: { Query: QueryResolvers; Mutation: MutationResolvers } = {
       try {
         const client = getProvider(context.token?.accessToken)
         const post = await client.getBlogPost(id)
+        if (post?.status === 'draft' && !(await isAuthorizedToWrite())) return null
         return post || null
       } catch (error) {
         console.error('Error fetching blog post:', error)
@@ -471,7 +472,7 @@ const yoga = createYoga({
       request,
     }
   },
-  // CORS already handled by Next.js config
+  cors: false,
 })
 
 // Next.js App Router handlers

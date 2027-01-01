@@ -1,8 +1,14 @@
 import { AvatarCard } from '@/components/AvatarCard'
 import MemosList from '@/components/MemosList'
 import { getProvider } from '@/lib/runtime/provider'
+import { getTranslations } from 'next-intl/server'
+import type { Metadata } from 'next'
 
 export const revalidate = 60
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations('HomePage'))('memos') }
+}
 
 export default async function MemosPage() {
   const username = process.env.GITHUB_USERNAME ?? ''

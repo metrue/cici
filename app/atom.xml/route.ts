@@ -1,88 +1,40 @@
-import { getProvider } from '@/lib/runtime/provider'
-import { getDynamicBaseUrl } from '@/lib/siteConfig'
+import { FEED_HEADERS, loadFeed } from '@/lib/feed'
 
-export const revalidate = 3600 // Revalidate every hour
+export const revalidate = 3600
 
 export async function GET() {
-  const baseUrl = await getDynamicBaseUrl()
+  const { baseUrl, title, description, author, entries } = await loadFeed()
+  const updated = entries[0]?.date ?? new Date()
 
-  try {
-    const client = getProvider()
-    const blogPosts = await client.getBlogPosts()
-    
-    // Sort posts by date (newest first)
-    const sortedPosts = blogPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    
-    // Get the latest 20 posts for the feed
-    const feedPosts = sortedPosts.slice(0, 20)
-    
-    const lastBuildDate = new Date().toISOString()
-    const mostRecentPost = feedPosts[0]
-    const lastUpdated = mostRecentPost ? new Date(mostRecentPost.date).toISOString() : lastBuildDate
-    
-    const atomXml = `<?xml version="1.0" encoding="utf-8"?>
+  const atomEntries = entries
+    .slice(0, 20)
+    .map(
+      (entry) => `  <entry>
+    <title>${entry.title}</title>
+    <link href="${entry.link}"/>
+    <id>${entry.link}</id>
+    <published>${entry.date.toISOString()}</published>
+    <updated>${entry.date.toISOString()}</updated>
+    <summary>${entry.summary}</summary>
+  </entry>`
+    )
+    .join('\n')
+
+  const atom = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Minghe's Blog</title>
-  <subtitle>Minghe's personal blog sharing travel experiences across Europe and Asia, tech insights, and daily thoughts.</subtitle>
+  <title>${title}</title>
+  <subtitle>${description}</subtitle>
   <link href="${baseUrl}/atom.xml" rel="self"/>
   <link href="${baseUrl}"/>
-  <updated>${lastUpdated}</updated>
+  <updated>${updated.toISOString()}</updated>
   <id>${baseUrl}/</id>
   <author>
-    <name>Minghe</name>
-    <email>noreply@minghe.me</email>
+    <name>${author}</name>
   </author>
-  <generator>Next.js</generator>
-${feedPosts.map(post => `
-  <entry>
-    <title>${escapeXml(post.title)}</title>
-    <link href="${baseUrl}/blog/${encodeURIComponent(post.id)}"/>
-    <updated>${new Date(post.date).toISOString()}</updated>
-    <id>${baseUrl}/blog/${encodeURIComponent(post.id)}</id>
-    <content type="html"><![CDATA[${post.content}]]></content>
-    <published>${new Date(post.date).toISOString()}</published>
-  </entry>`).join('')}
+${atomEntries}
 </feed>`
 
-    return new Response(atomXml, {
-      headers: {
-        'Content-Type': 'application/atom+xml; charset=utf-8',
-      },
-    })
-  } catch (error) {
-    console.error('Error generating Atom feed:', error)
-    
-    // Return minimal feed on error
-    const errorFeed = `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Minghe's Blog</title>
-  <subtitle>Minghe's personal blog</subtitle>
-  <link href="${baseUrl}/atom.xml" rel="self"/>
-  <link href="${baseUrl}"/>
-  <updated>${new Date().toISOString()}</updated>
-  <id>${baseUrl}/</id>
-  <author>
-    <name>Minghe</name>
-  </author>
-</feed>`
-
-    return new Response(errorFeed, {
-      headers: {
-        'Content-Type': 'application/atom+xml; charset=utf-8',
-      },
-    })
-  }
-}
-
-function escapeXml(unsafe: string): string {
-  return unsafe.replace(/[<>&'"]/g, function (c) {
-    switch (c) {
-      case '<': return '&lt;'
-      case '>': return '&gt;'
-      case '&': return '&amp;'
-      case '\'': return '&apos;'
-      case '"': return '&quot;'
-      default: return c
-    }
+  return new Response(atom, {
+    headers: { ...FEED_HEADERS, 'Content-Type': 'application/atom+xml; charset=utf-8' },
   })
 }
