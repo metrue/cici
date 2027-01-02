@@ -12,6 +12,7 @@
  */
 
 import type { AssetInput } from './runtime/types'
+import { withExtension } from './utils'
 
 // ISO base-media-file-format brands that mean "this is HEIF/HEIC", not a codec
 // we can serve directly. iPhone stills are `heic`; `mif1`/`msf1` are the generic
@@ -45,12 +46,6 @@ export function isHeic(buf: Uint8Array): boolean {
   return false
 }
 
-/** Swap any extension for `.jpg` (adds it if the name had none). */
-export function toJpegName(name: string): string {
-  const base = name.replace(/\.[^./\\]*$/, '')
-  return `${base || 'image'}.jpg`
-}
-
 function toArrayBuffer(buf: Buffer): ArrayBuffer {
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
 }
@@ -81,7 +76,7 @@ export async function normalizeUploadFile(file: AssetInput): Promise<AssetInput>
     const out = await heicConvert({ buffer: input, format: 'JPEG', quality: 0.9 })
     const jpeg = Buffer.from(out)
     console.log(`Transcoded HEIC → JPEG (${input.length} → ${jpeg.length} bytes)`)
-    return asAsset(toJpegName(file.name), 'image/jpeg', jpeg)
+    return asAsset(withExtension(file.name, 'jpg'), 'image/jpeg', jpeg)
   } catch (err) {
     throw new Error(
       `Failed to transcode HEIC image "${file.name}" to JPEG: ${
