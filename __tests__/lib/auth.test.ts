@@ -29,3 +29,12 @@ describe('session callback', () => {
     expect((await sessionFor('intruder')).canEdit).toBe(false)
   })
 })
+
+describe('GitHub provider', () => {
+  // GitHub adds `iss` to its redirect back; without a configured issuer the
+  // callback is refused with "issuer must be configured on the issuer".
+  it('declares the issuer GitHub sends back', async () => {
+    const { authOptions } = await import('@/lib/auth')
+    expect(authOptions.providers[0]).toMatchObject({ id: 'github', issuer: 'https://github.com/login/oauth' })
+  })
+})
