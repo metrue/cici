@@ -20,13 +20,13 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { tomorrow } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import LikeButton from './LikeButton'
 import { useCanEdit } from './EditContext'
 
 interface MemoCardProps {
   memo: Memo
   onDelete: (id: string) => void
-  onEdit: (id: string) => void
   isDeleting?: boolean
 }
 
@@ -43,8 +43,9 @@ function memoLocationLabel(memo: Memo): string | null {
   return unique.join(' · ')
 }
 
-export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCardProps) => {
+export const MemoCard = ({ memo, onDelete, isDeleting = false }: MemoCardProps) => {
   const t = useTranslations('HomePage')
+  const router = useRouter()
   const canEdit = useCanEdit()
   const location = memoLocationLabel(memo)
   // The date is in the viewer's time zone, which the server does not know.
@@ -92,7 +93,7 @@ export const MemoCard = ({ memo, onDelete, onEdit, isDeleting = false }: MemoCar
                 )}
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => onEdit(memo.id)}
+                onSelect={() => router.push(`/editor?type=memo&id=${memo.id}`)}
                 disabled={isDeleting}
                 className='px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 focus:bg-gray-100 text-gray-700 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed'
               >

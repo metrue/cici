@@ -9,6 +9,11 @@ import { Memo } from "@/lib/types";
 import { MemoCard } from "./MemoCard";
 import { MEMOS_PAGE_SIZE } from "@/lib/utils";
 import { graphql } from "@/lib/graphql";
+import { useCanEdit } from "./EditContext";
+
+const MEMOS_QUERY = `query Memos($offset: Int, $limit: Int) {
+  memos(offset: $offset, limit: $limit) { id content timestamp image latitude longitude city street }
+}`;
 
 const breakpointColumns = {
   default: 2,
@@ -27,17 +32,25 @@ export default function PublicMemosList({
   const [deletingMemoId, setDeletingMemoId] = useState<string | null>(null);
   const nextPageTrigger = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
+  const canEdit = useCanEdit();
+
+  // The page is the same for every visitor and can be a minute old. Whoever
+  // can edit gets the memos as they are now, so a saved change shows at once.
+  useEffect(() => {
+    if (!canEdit) return;
+    graphql(MEMOS_QUERY, { offset: 0, limit: MEMOS_PAGE_SIZE })
+      .then((data) => {
+        setMemos(data.memos);
+        setHasMore(data.memos.length === MEMOS_PAGE_SIZE);
+      })
+      .catch((error) => console.error("Error loading the current memos:", error));
+  }, [canEdit]);
 
   const loadNextPage = useCallback(async () => {
     if (loading.current) return;
     loading.current = true;
     try {
-      const data = await graphql(
-        `query Memos($offset: Int, $limit: Int) {
-          memos(offset: $offset, limit: $limit) { id content timestamp image latitude longitude city street }
-        }`,
-        { offset: memos.length, limit: MEMOS_PAGE_SIZE },
-      );
+      const data = await graphql(MEMOS_QUERY, { offset: memos.length, limit: MEMOS_PAGE_SIZE });
       // A memo added or removed since the last page shifts the offsets.
       setMemos((loaded) => {
         const loadedIds = new Set(loaded.map((memo) => memo.id));
@@ -108,7 +121,6 @@ export default function PublicMemosList({
             <MemoCard
               memo={memo}
               onDelete={handleDelete}
-              onEdit={() => { }}
               isDeleting={deletingMemoId === memo.id}
             />
           </div>
